@@ -2,6 +2,7 @@ import { GameController } from "./chess/game-controller.js";
 import { chooseAiMove } from "./chess/ai-player.js";
 import { createMovePayload } from "./chess/move-helpers.js";
 import { needsPromotion } from "./chess/notation.js";
+import { SoundManager } from "./audio/sound-manager.js";
 import { KaijuChessScene } from "./three/scene.js";
 import { getThemeById, THEMES } from "./themes/theme-registry.js";
 import { MESSAGE_TYPES } from "../shared/message-types.js";
@@ -13,6 +14,7 @@ export class KaijuChessApp {
     this.game = new GameController();
     this.selectedSquare = null;
     this.legalMoves = [];
+    this.sound = new SoundManager();
     this.mode = "local";
     this.playerColor = null;
     this.playerTypes = {
@@ -49,6 +51,14 @@ export class KaijuChessApp {
             <button class="icon-button" id="reset-camera" title="Reset camera" aria-label="Reset camera">Reset</button>
           </div>
           <div id="three-scene" class="three-scene"></div>
+          <div id="victory-screen" class="victory-screen" hidden>
+            <div class="victory-content">
+              <p id="victory-kicker">Game Over</p>
+              <h2 id="victory-title">Victory</h2>
+              <p id="victory-detail"></p>
+              <button id="victory-new-game">New Game</button>
+            </div>
+          </div>
         </section>
 
         <aside class="control-panel">
@@ -105,6 +115,20 @@ export class KaijuChessApp {
           </section>
 
           <section class="panel-section">
+            <h2>Audio</h2>
+            <div class="audio-controls">
+              <label class="inline-control">
+                <input id="sound-effects" type="checkbox" checked />
+                Sound effects
+              </label>
+              <label class="inline-control">
+                <input id="music-enabled" type="checkbox" />
+                Music
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-section">
             <h2>Game</h2>
             <button id="new-game">New Game</button>
             <ol id="move-list" class="move-list"></ol>
@@ -136,9 +160,15 @@ export class KaijuChessApp {
       roomStatus: this.root.querySelector("#room-status"),
       whiteTheme: this.root.querySelector("#white-theme"),
       blackTheme: this.root.querySelector("#black-theme"),
+      soundEffects: this.root.querySelector("#sound-effects"),
+      musicEnabled: this.root.querySelector("#music-enabled"),
       newGame: this.root.querySelector("#new-game"),
       moveList: this.root.querySelector("#move-list"),
-      resetCamera: this.root.querySelector("#reset-camera")
+      resetCamera: this.root.querySelector("#reset-camera"),
+      victoryScreen: this.root.querySelector("#victory-screen"),
+      victoryTitle: this.root.querySelector("#victory-title"),
+      victoryDetail: this.root.querySelector("#victory-detail"),
+      victoryNewGame: this.root.querySelector("#victory-new-game")
     };
   }
 
@@ -151,7 +181,14 @@ export class KaijuChessApp {
     this.elements.playerOneType.addEventListener("change", () => this.updatePlayerTypes());
     this.elements.playerTwoType.addEventListener("change", () => this.updatePlayerTypes());
     this.elements.aiDifficulty.addEventListener("change", () => this.updateAiDifficulty());
+    this.elements.soundEffects.addEventListener("change", () => {
+      this.sound.setSfxEnabled(this.elements.soundEffects.checked);
+    });
+    this.elements.musicEnabled.addEventListener("change", () => {
+      this.sound.setMusicEnabled(this.elements.musicEnabled.checked);
+    });
     this.elements.newGame.addEventListener("click", () => this.newGame());
+    this.elements.victoryNewGame.addEventListener("click", () => this.newGame());
     this.elements.resetCamera.addEventListener("click", () => this.scene.resetCamera());
     this.elements.createRoom.addEventListener("click", () => this.createRoom());
     this.elements.joinRoom.addEventListener("click", () => this.joinRoom());
@@ -196,6 +233,8 @@ export class KaijuChessApp {
     this.legalMoves = [];
     this.aiThinking = false;
     this.game.reset();
+    this.sound.playMove();
+    this.hideVictoryScreen();
     this.render().then(() => this.maybeQueueAiMove());
   }
 
@@ -204,6 +243,7 @@ export class KaijuChessApp {
     this.refreshHighlights();
     this.updateStatus();
     this.renderMoveList();
+    this.updateVictoryScreen();
   }
 
   handleSquareClick(square) {
@@ -286,6 +326,7 @@ export class KaijuChessApp {
       return;
     }
 
+    this.playMoveSound(result);
     this.clearSelection();
     this.scene.animateMove(move, () => {
       if (nextFen) {
@@ -371,6 +412,50 @@ export class KaijuChessApp {
     this.elements.status.textContent = `${this.game.getStatus()} - ${modeText}${colorText}${thinkingText}`;
   }
 
+  updateVictoryScreen() {
+    const result = this.getGameResult();
+    if (!result) {
+      this.hideVictoryScreen();
+      return;
+    }
+
+    this.elements.victoryTitle.textContent = result.title;
+    this.elements.victoryDetail.textContent = result.detail;
+    this.elements.victoryScreen.hidden = false;
+  }
+
+  hideVictoryScreen() {
+    this.elements.victoryScreen.hidden = true;
+  }
+
+  getGameResult() {
+    if (this.game.chess.isCheckmate()) {
+      const winnerColor = this.game.getTurn() === "w" ? "b" : "w";
+      const winnerName = winnerColor === "w" ? "Player 1" : "Player 2";
+      const winnerSide = winnerColor === "w" ? "White" : "Black";
+      return {
+        title: `${winnerName} Wins`,
+        detail: `${winnerSide} wins by checkmate.`
+      };
+    }
+
+    if (this.game.chess.isStalemate()) {
+      return {
+        title: "Stalemate",
+        detail: "No legal moves remain, so the game is a draw."
+      };
+    }
+
+    if (this.game.chess.isDraw()) {
+      return {
+        title: "Draw",
+        detail: "The game ended without a winner."
+      };
+    }
+
+    return null;
+  }
+
   getAiDepth() {
     if (this.aiDifficulty === "easy") {
       return 1;
@@ -381,6 +466,30 @@ export class KaijuChessApp {
     }
 
     return 2;
+  }
+
+  playMoveSound(result) {
+    if (this.game.chess.isCheckmate() || this.game.chess.isDraw()) {
+      this.sound.playGameEnd();
+      return;
+    }
+
+    if (this.game.chess.isCheck()) {
+      this.sound.playCheck();
+      return;
+    }
+
+    if (result.promotion) {
+      this.sound.playPromotion();
+      return;
+    }
+
+    if (result.captured) {
+      this.sound.playCapture();
+      return;
+    }
+
+    this.sound.playMove();
   }
 
   renderMoveList() {

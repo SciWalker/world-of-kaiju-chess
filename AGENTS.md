@@ -17,6 +17,8 @@ World of Kaiju Chess is a local-first browser chess game for kids. It uses Three
 
 - Use `chess.js` for chess legality. Do not hand-roll chess rules.
 - Use Three.js for the primary play surface.
+- For anything related to chess-piece modeling, creature silhouettes, procedural fallback models, GLB loading assumptions, or piece materials, first read and follow `agents/piece-modeling-agent.md`.
+- Use the sound/music agent spec for any task that changes or evaluates sound effects, background music, audio playback, audio files, mute/music controls, Web Audio behavior, theme-specific sounds, or missing-audio fallback behavior. First read and follow `agents/sound-music-agent.md`.
 - Keep the default camera readable. Camera controls must stay constrained and include reset.
 - Prefer hand-authored GLB models in `public/assets/models/`, but keep fallback meshes working when models are missing.
 - Same-browser play must work without the WebSocket server.

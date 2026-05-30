@@ -66,6 +66,30 @@
   line-height: 1.35;
 }
 
+.audio-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.inline-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: #26251f;
+  color: #f8f1e4;
+}
+
+.inline-control input {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+}
+
 .move-list {
   display: grid;
   grid-template-columns: 1fr 1fr;

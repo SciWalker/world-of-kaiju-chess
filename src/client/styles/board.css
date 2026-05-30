@@ -9,6 +9,7 @@
 }
 
 .scene-panel {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
@@ -49,6 +50,57 @@
   height: 100%;
 }
 
+.victory-screen {
+  position: absolute;
+  inset: 82px 0 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(18, 17, 15, 0.64);
+  backdrop-filter: blur(4px);
+  z-index: 5;
+}
+
+.victory-screen[hidden] {
+  display: none;
+}
+
+.victory-content {
+  display: grid;
+  gap: 12px;
+  width: min(420px, 92vw);
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: #211f1b;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+  text-align: center;
+}
+
+.victory-content p,
+.victory-content h2 {
+  margin: 0;
+}
+
+.victory-content h2 {
+  color: #f7e7c8;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+#victory-kicker {
+  color: #d79652;
+  font-size: 0.78rem;
+  font-weight: 760;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#victory-detail {
+  color: #d8cfc0;
+  line-height: 1.45;
+}
+
 @media (max-width: 860px) {
   body {
     overflow: auto;
@@ -63,5 +115,9 @@
   .scene-toolbar {
     min-height: 76px;
     padding: 14px 16px 12px;
+  }
+
+  .victory-screen {
+    inset: 76px 0 0;
   }
 }
