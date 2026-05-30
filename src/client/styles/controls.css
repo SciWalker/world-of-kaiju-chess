@@ -1,0 +1,106 @@
+.control-panel {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 18px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  background: #1f1e1a;
+  overflow: auto;
+}
+
+.panel-section {
+  display: grid;
+  gap: 12px;
+}
+
+.panel-section h2 {
+  margin: 0;
+  color: #f7e7c8;
+  font-size: 0.9rem;
+  font-weight: 720;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  background: #171715;
+}
+
+.segmented button {
+  border: 0;
+  background: transparent;
+  color: #bcb4a9;
+}
+
+.segmented button.selected {
+  background: #d79652;
+  color: #171715;
+}
+
+.lan-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.player-type-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.join-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.room-status {
+  margin: 0;
+  color: #bcb4a9;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.move-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  min-height: 120px;
+  max-height: 260px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  background: #171715;
+  list-style: none;
+}
+
+.move-list li {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  color: #efe5d5;
+  font-size: 0.9rem;
+}
+
+.move-list span {
+  color: #a99f91;
+}
+
+.icon-button {
+  width: auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .control-panel {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 0;
+  }
+}
