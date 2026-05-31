@@ -47,6 +47,10 @@
   gap: 10px;
 }
 
+.lan-controls[hidden] {
+  display: none;
+}
+
 .player-type-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

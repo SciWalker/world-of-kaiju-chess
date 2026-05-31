@@ -1,4 +1,5 @@
 .app-shell {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   width: 100%;
@@ -101,6 +102,77 @@
   line-height: 1.45;
 }
 
+.landing-page {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  align-items: center;
+  padding: clamp(24px, 6vw, 72px);
+  background:
+    linear-gradient(90deg, rgba(18, 17, 15, 0.92), rgba(18, 17, 15, 0.68) 44%, rgba(18, 17, 15, 0.22)),
+    rgba(18, 17, 15, 0.28);
+}
+
+.landing-page[hidden] {
+  display: none;
+}
+
+.landing-copy {
+  display: grid;
+  gap: 16px;
+  width: min(620px, 100%);
+}
+
+.landing-copy p,
+.landing-copy h1,
+.landing-copy span {
+  margin: 0;
+}
+
+.landing-copy p {
+  color: #d79652;
+  font-size: 0.85rem;
+  font-weight: 760;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.landing-copy h1 {
+  color: #fff2dc;
+  font-size: clamp(3rem, 8vw, 6.8rem);
+  line-height: 0.95;
+  letter-spacing: 0;
+}
+
+.landing-copy span {
+  max-width: 520px;
+  color: #e4d6c2;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.45;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.landing-actions button {
+  min-width: 160px;
+  min-height: 44px;
+  border-color: rgba(255, 255, 255, 0.24);
+  background: #d79652;
+  color: #171715;
+  font-weight: 720;
+}
+
+.landing-actions button + button {
+  background: rgba(38, 37, 31, 0.84);
+  color: #f8f1e4;
+}
+
 @media (max-width: 860px) {
   body {
     overflow: auto;
@@ -119,5 +191,21 @@
 
   .victory-screen {
     inset: 76px 0 0;
+  }
+
+  .landing-page {
+    align-items: end;
+    padding: 24px 18px 34px;
+    background:
+      linear-gradient(0deg, rgba(18, 17, 15, 0.94), rgba(18, 17, 15, 0.62) 58%, rgba(18, 17, 15, 0.28)),
+      rgba(18, 17, 15, 0.22);
+  }
+
+  .landing-actions {
+    display: grid;
+  }
+
+  .landing-actions button {
+    width: 100%;
   }
 }

@@ -33,6 +33,14 @@ export class GameController {
     return this.chess.history();
   }
 
+  getTurnCount() {
+    return this.getHistory().length;
+  }
+
+  isFreePlayLimitReached() {
+    return this.getTurnCount() >= 20;
+  }
+
   getLegalMoves(square) {
     return this.chess.moves({ square, verbose: true });
   }

@@ -7,6 +7,8 @@ import { KaijuChessScene } from "./three/scene.js";
 import { getThemeById, THEMES } from "./themes/theme-registry.js";
 import { MESSAGE_TYPES } from "../shared/message-types.js";
 import { WS_PORT } from "../shared/constants.js";
+import { initAuth, signInWithGoogle, signOut, getCurrentUser } from "./auth/firebase-auth.js";
+import { isSubscribed, startCheckout, createPortalLink } from "./billing/stripe.js";
 
 export class KaijuChessApp {
   constructor(root) {
@@ -29,6 +31,8 @@ export class KaijuChessApp {
       w: getThemeById("kingkong"),
       b: getThemeById("godzilla")
     };
+    this.user = null;
+    this.subscribed = false;
   }
 
   start() {
@@ -37,6 +41,16 @@ export class KaijuChessApp {
     this.bindEvents();
     this.scene = new KaijuChessScene(this.elements.scene, (square) => this.handleSquareClick(square));
     this.render();
+
+    initAuth(async (user) => {
+      this.user = user;
+      if (user) {
+        this.subscribed = await isSubscribed();
+      } else {
+        this.subscribed = false;
+      }
+      this.updateAuthUI();
+    });
   }
 
   getMarkup() {
@@ -57,6 +71,15 @@ export class KaijuChessApp {
               <h2 id="victory-title">Victory</h2>
               <p id="victory-detail"></p>
               <button id="victory-new-game">New Game</button>
+            </div>
+          </div>
+          <div id="paywall-screen" class="victory-screen" hidden>
+            <div class="victory-content">
+              <h2>Subscription Required</h2>
+              <p>You have reached the 10 full moves limit for free play.</p>
+              <button id="paywall-subscribe">Subscribe for $5/mo</button>
+              <button id="paywall-login">Log In / Sign Up</button>
+              <button id="paywall-new-game">New Game</button>
             </div>
           </div>
         </section>
@@ -130,10 +153,36 @@ export class KaijuChessApp {
 
           <section class="panel-section">
             <h2>Game</h2>
+            <p id="subscription-warning" class="warning-text" style="color: #ffaa00; font-size: 0.9em; margin-bottom: 8px;">Free play limited to 10 full moves.</p>
             <button id="new-game">New Game</button>
             <ol id="move-list" class="move-list"></ol>
           </section>
+
+          <section class="panel-section">
+            <h2>Account</h2>
+            <div id="auth-logged-out">
+              <button id="auth-login">Log In</button>
+              <button id="auth-signup">Sign Up</button>
+            </div>
+            <div id="auth-logged-in" hidden>
+              <p id="auth-email"></p>
+              <button id="auth-manage">Manage Subscription</button>
+              <button id="auth-logout">Log Out</button>
+            </div>
+          </section>
         </aside>
+
+        <section id="landing-page" class="landing-page">
+          <div class="landing-copy">
+            <p>3D creature chess</p>
+            <h1>World of Kaiju Chess</h1>
+            <span>King Kong, Godzilla, and Capybara pieces battle across the board.</span>
+            <div class="landing-actions">
+              <button id="landing-play">Play Same Browser</button>
+              <button id="landing-lan">LAN Room</button>
+            </div>
+          </div>
+        </section>
       </main>
     `;
   }
@@ -168,7 +217,22 @@ export class KaijuChessApp {
       victoryScreen: this.root.querySelector("#victory-screen"),
       victoryTitle: this.root.querySelector("#victory-title"),
       victoryDetail: this.root.querySelector("#victory-detail"),
-      victoryNewGame: this.root.querySelector("#victory-new-game")
+      victoryNewGame: this.root.querySelector("#victory-new-game"),
+      landingPage: this.root.querySelector("#landing-page"),
+      landingPlay: this.root.querySelector("#landing-play"),
+      landingLan: this.root.querySelector("#landing-lan"),
+      paywallScreen: this.root.querySelector("#paywall-screen"),
+      paywallSubscribe: this.root.querySelector("#paywall-subscribe"),
+      paywallLogin: this.root.querySelector("#paywall-login"),
+      paywallNewGame: this.root.querySelector("#paywall-new-game"),
+      subscriptionWarning: this.root.querySelector("#subscription-warning"),
+      authLoggedOut: this.root.querySelector("#auth-logged-out"),
+      authLoggedIn: this.root.querySelector("#auth-logged-in"),
+      authEmail: this.root.querySelector("#auth-email"),
+      authLogin: this.root.querySelector("#auth-login"),
+      authSignup: this.root.querySelector("#auth-signup"),
+      authManage: this.root.querySelector("#auth-manage"),
+      authLogout: this.root.querySelector("#auth-logout")
     };
   }
 
@@ -189,9 +253,55 @@ export class KaijuChessApp {
     });
     this.elements.newGame.addEventListener("click", () => this.newGame());
     this.elements.victoryNewGame.addEventListener("click", () => this.newGame());
+    this.elements.landingPlay.addEventListener("click", () => this.startFromLanding("local"));
+    this.elements.landingLan.addEventListener("click", () => this.startFromLanding("lan"));
     this.elements.resetCamera.addEventListener("click", () => this.scene.resetCamera());
     this.elements.createRoom.addEventListener("click", () => this.createRoom());
     this.elements.joinRoom.addEventListener("click", () => this.joinRoom());
+    this.elements.paywallSubscribe.addEventListener("click", () => this.handleSubscribe());
+    this.elements.paywallLogin.addEventListener("click", () => signInWithGoogle());
+    this.elements.paywallNewGame.addEventListener("click", () => {
+      this.elements.paywallScreen.hidden = true;
+      this.newGame();
+    });
+    this.elements.authLogin.addEventListener("click", () => signInWithGoogle());
+    this.elements.authSignup.addEventListener("click", () => signInWithGoogle());
+    this.elements.authManage.addEventListener("click", () => this.handleManageSubscription());
+    this.elements.authLogout.addEventListener("click", () => signOut());
+  }
+
+  async handleSubscribe() {
+    if (!this.user) {
+      await signInWithGoogle();
+    }
+    startCheckout();
+  }
+
+  handleManageSubscription() {
+    createPortalLink();
+  }
+
+  updateAuthUI() {
+    if (this.user) {
+      this.elements.authLoggedOut.hidden = true;
+      this.elements.authLoggedIn.hidden = false;
+      this.elements.authEmail.textContent = this.user.email + (this.subscribed ? " (Subscribed)" : " (Free)");
+    } else {
+      this.elements.authLoggedOut.hidden = false;
+      this.elements.authLoggedIn.hidden = true;
+    }
+    
+    this.elements.subscriptionWarning.hidden = this.subscribed;
+
+    if (!this.elements.paywallScreen.hidden && this.subscribed) {
+      this.elements.paywallScreen.hidden = true;
+      this.maybeQueueAiMove();
+    }
+  }
+
+  startFromLanding(mode) {
+    this.elements.landingPage.hidden = true;
+    this.setMode(mode);
   }
 
   setMode(mode) {
@@ -309,6 +419,12 @@ export class KaijuChessApp {
   }
 
   applyLocalMove(move, nextFen = null, options = {}) {
+    if (this.game.isFreePlayLimitReached() && !this.subscribed) {
+      this.elements.paywallScreen.hidden = false;
+      this.clearSelection();
+      return;
+    }
+
     const shouldQueueAi = options.queueAi !== false;
     const result = this.game.move(move);
     if (!result && nextFen) {
@@ -345,6 +461,11 @@ export class KaijuChessApp {
   }
 
   maybeQueueAiMove() {
+    if (this.game.isFreePlayLimitReached() && !this.subscribed) {
+      this.elements.paywallScreen.hidden = false;
+      return;
+    }
+
     const aiColor = this.game.getTurn();
 
     if (this.aiThinking || this.playerTypes[aiColor] !== "ai" || this.game.chess.isGameOver()) {

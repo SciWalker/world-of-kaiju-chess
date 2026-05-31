@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "chess.js": "^1.0.0",
+    "firebase": "^12.14.0",
     "three": "^0.164.1",
     "ws": "^8.17.0"
   },

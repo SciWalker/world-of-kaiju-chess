@@ -30,17 +30,33 @@ export class PieceMeshes {
   }
 
   async renderBoard(board, themesByColor) {
-    this.clear();
-
-    const jobs = [];
+    // Build what the board should look like
+    const desired = new Map();
     for (let rankIndex = 0; rankIndex < board.length; rankIndex += 1) {
       for (let fileIndex = 0; fileIndex < board[rankIndex].length; fileIndex += 1) {
         const piece = board[rankIndex][fileIndex];
         if (!piece) {
           continue;
         }
-
         const square = `${"abcdefgh"[fileIndex]}${8 - rankIndex}`;
+        desired.set(square, piece);
+      }
+    }
+
+    // Remove meshes that no longer belong on the board or have changed piece type/color
+    for (const [square, mesh] of this.meshes) {
+      const piece = desired.get(square);
+      const existing = mesh.userData.piece;
+      if (!piece || piece.type !== existing.type || piece.color !== existing.color) {
+        this.group.remove(mesh);
+        this.meshes.delete(square);
+      }
+    }
+
+    // Add only pieces that are missing from the current mesh map
+    const jobs = [];
+    for (const [square, piece] of desired) {
+      if (!this.meshes.has(square)) {
         jobs.push(this.addPiece(square, piece, themesByColor[piece.color]));
       }
     }
