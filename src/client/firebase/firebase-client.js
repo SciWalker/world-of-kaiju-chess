@@ -4,6 +4,7 @@ import { getFirebaseConfig, hasFirebaseConfig } from "./config.js";
 let firebaseApp = null;
 let firebaseAuth = null;
 let firestore = null;
+let functions = null;
 
 export function initializeFirebaseClient() {
   if (firebaseApp) {
@@ -39,6 +40,17 @@ export async function getFirebaseFirestore() {
   const { getFirestore } = await import("firebase/firestore");
   firestore ||= getFirestore(app);
   return firestore;
+}
+
+export async function getFirebaseFunctions() {
+  const app = initializeFirebaseClient();
+  if (!app) {
+    return null;
+  }
+
+  const { getFunctions } = await import("firebase/functions");
+  functions ||= getFunctions(app, "asia-southeast2");
+  return functions;
 }
 
 export function isFirebaseEnabled() {

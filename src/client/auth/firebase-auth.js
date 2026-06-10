@@ -1,6 +1,4 @@
 import {
-  GoogleAuthProvider,
-  signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -24,19 +22,6 @@ export async function initAuth(onStateChange) {
       onStateChange(user);
     }
   });
-}
-
-/**
- * Sign in using Google Auth Provider via Popup.
- */
-export async function signInWithGoogle() {
-  const auth = await getFirebaseAuth();
-  if (!auth) throw new Error("Firebase Auth not initialized");
-  
-  const provider = new GoogleAuthProvider();
-  const credential = await signInWithPopup(auth, provider);
-  currentUser = credential.user;
-  return credential;
 }
 
 /**

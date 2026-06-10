@@ -1,5 +1,13 @@
 {
   "projects": {
     "default": "world-of-kaiju-chess-2026"
+  },
+  "targets": {},
+  "etags": {
+    "world-of-kaiju-chess-2026": {
+      "extensionInstances": {
+        "firestore-stripe-payments": "30df666c8d7358ebfc05101ba59a8458df321b4555c005c9ef358dad4ed3e58d"
+      }
+    }
   }
 }

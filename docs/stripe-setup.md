@@ -52,7 +52,7 @@ world-of-kaiju-chess-2026
 Extension:
 
 ```text
-invertase/firestore-stripe-payments
+invertase/firestore-stripe-payments@0.3.12
 ```
 
 Do not use `stripe/firestore-stripe-payments@0.3.4` for new projects. That older Stripe-owned extension deploys Node.js 14 Cloud Functions, and current Firebase Functions deployments no longer support Node.js 14. It can get stuck in `DEPLOYING` with zero functions created.
@@ -79,7 +79,7 @@ Run the helper script to install the extension with those defaults:
 ./scripts/install-firebase-stripe-extension.sh
 ```
 
-The script prompts for a Stripe test API key and does not save it in the repo. Prefer a restricted key beginning with `rk_test_`; a test secret key beginning with `sk_test_` also works for initial setup because Firebase stores it in Google Cloud Secret Manager.
+The script deploys the extension configuration from `firebase.json` and `extensions/firestore-stripe-payments.env`. Stripe API and webhook secrets are referenced from Google Cloud Secret Manager and are not stored in the repo.
 
 The extension requires a Stripe restricted key. Create it in the Stripe Dashboard with:
 

@@ -63,7 +63,7 @@ Before installing the Stripe extension, enable Firebase Authentication once in t
 https://console.firebase.google.com/project/world-of-kaiju-chess-2026/authentication/users
 ```
 
-Then enable the Google sign-in provider if you want Google login.
+Enable the Email/Password sign-in provider. The app uses email registration and email/password login.
 
 ### 1. Create a Firebase Project
 
@@ -124,7 +124,7 @@ See [docs/stripe-setup.md](docs/stripe-setup.md) for Firebase extension setup an
 Important extension choice:
 
 ```text
-Use:   invertase/firestore-stripe-payments
+Use:   invertase/firestore-stripe-payments@0.3.12
 Avoid: stripe/firestore-stripe-payments@0.3.4
 ```
 
@@ -136,12 +136,12 @@ To install the Firebase Stripe extension with the project defaults, run:
 ./scripts/install-firebase-stripe-extension.sh
 ```
 
-The script asks for a Stripe test API key in a hidden prompt. Prefer a restricted key starting with `rk_test_`; a test secret key starting with `sk_test_` also works for initial setup. It does not save the key in the repo.
+The script deploys the extension configuration from `firebase.json` and `extensions/firestore-stripe-payments.env`. Stripe API and webhook secrets are referenced from Google Cloud Secret Manager and are not stored in the repo.
 
 Recommended Firebase Stripe extension answers:
 
 ```text
-Extension: invertase/firestore-stripe-payments
+Extension: invertase/firestore-stripe-payments@0.3.12
 Cloud Functions location: asia-southeast2 / Jakarta
 Products and pricing plans collection: products
 Customer details and subscriptions collection: customers
@@ -157,6 +157,15 @@ Enable Events / Eventarc events: No
 
 Use `0` minimum instances for low-cost testing. Use `1` only if checkout creation feels too slow and you accept the extra always-on billing cost.
 Use `No` for advanced parameters and events unless you need custom backend handlers later.
+
+Current test webhook:
+
+```text
+Endpoint ID: we_1TfGCLE6woLWOq8PqPsta9Lg
+Mode: test
+Status: enabled
+Function region: asia-southeast2
+```
 
 ## Stripe CLI
 

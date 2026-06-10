@@ -7,7 +7,7 @@ import { KaijuChessScene } from "./three/scene.js";
 import { getThemeById, THEMES } from "./themes/theme-registry.js";
 import { MESSAGE_TYPES } from "../shared/message-types.js";
 import { WS_PORT } from "../shared/constants.js";
-import { initAuth, signInWithGoogle, signOut, getCurrentUser } from "./auth/firebase-auth.js";
+import { initAuth, signInWithEmail, signOut, getCurrentUser } from "./auth/firebase-auth.js";
 import { isSubscribed, startCheckout, createPortalLink } from "./billing/stripe.js";
 
 export class KaijuChessApp {
@@ -160,13 +160,24 @@ export class KaijuChessApp {
 
           <section class="panel-section">
             <h2>Account</h2>
-            <div id="auth-logged-out">
-              <button id="auth-login">Log In</button>
-              <button id="auth-signup">Sign Up</button>
+            <div id="auth-logged-out" class="auth-form">
+              <label>
+                Email
+                <input id="auth-email-input" type="email" autocomplete="email" />
+              </label>
+              <label>
+                Password
+                <input id="auth-password" type="password" autocomplete="current-password" minlength="6" />
+              </label>
+              <p id="auth-message" class="auth-message" role="status"></p>
+              <div class="auth-actions">
+                <button id="auth-login" type="button">Log In</button>
+                <button id="auth-signup" type="button">Create Account</button>
+              </div>
             </div>
             <div id="auth-logged-in" hidden>
               <p id="auth-email"></p>
-              <button id="auth-manage">Manage Subscription</button>
+              <button id="auth-manage">Subscribe for $5/mo</button>
               <button id="auth-logout">Log Out</button>
             </div>
           </section>
@@ -229,6 +240,9 @@ export class KaijuChessApp {
       authLoggedOut: this.root.querySelector("#auth-logged-out"),
       authLoggedIn: this.root.querySelector("#auth-logged-in"),
       authEmail: this.root.querySelector("#auth-email"),
+      authEmailInput: this.root.querySelector("#auth-email-input"),
+      authPassword: this.root.querySelector("#auth-password"),
+      authMessage: this.root.querySelector("#auth-message"),
       authLogin: this.root.querySelector("#auth-login"),
       authSignup: this.root.querySelector("#auth-signup"),
       authManage: this.root.querySelector("#auth-manage"),
@@ -259,26 +273,82 @@ export class KaijuChessApp {
     this.elements.createRoom.addEventListener("click", () => this.createRoom());
     this.elements.joinRoom.addEventListener("click", () => this.joinRoom());
     this.elements.paywallSubscribe.addEventListener("click", () => this.handleSubscribe());
-    this.elements.paywallLogin.addEventListener("click", () => signInWithGoogle());
+    this.elements.paywallLogin.addEventListener("click", () => {
+      this.elements.paywallScreen.hidden = true;
+      this.elements.authEmailInput.focus();
+    });
     this.elements.paywallNewGame.addEventListener("click", () => {
       this.elements.paywallScreen.hidden = true;
       this.newGame();
     });
-    this.elements.authLogin.addEventListener("click", () => signInWithGoogle());
-    this.elements.authSignup.addEventListener("click", () => signInWithGoogle());
-    this.elements.authManage.addEventListener("click", () => this.handleManageSubscription());
+    this.elements.authLogin.addEventListener("click", () => this.handleEmailAuth(false));
+    this.elements.authSignup.addEventListener("click", () => this.handleEmailAuth(true));
+    this.elements.authPassword.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") this.handleEmailAuth(false);
+    });
+    this.elements.authManage.addEventListener("click", () => {
+      if (this.subscribed) {
+        this.handleManageSubscription();
+      } else {
+        this.handleSubscribe();
+      }
+    });
     this.elements.authLogout.addEventListener("click", () => signOut());
   }
 
   async handleSubscribe() {
-    if (!this.user) {
-      await signInWithGoogle();
+    try {
+      if (!this.user) {
+        this.elements.paywallScreen.hidden = true;
+        this.elements.authMessage.textContent = "Log in or create an account to subscribe.";
+        this.elements.authEmailInput.focus();
+        return;
+      }
+      await startCheckout();
+    } catch (error) {
+      console.error("Unable to start checkout:", error);
+      alert(error.message);
     }
-    startCheckout();
   }
 
-  handleManageSubscription() {
-    createPortalLink();
+  async handleEmailAuth(isSignUp) {
+    const email = this.elements.authEmailInput.value.trim();
+    const password = this.elements.authPassword.value;
+
+    if (!email || password.length < 6) {
+      this.elements.authMessage.textContent = "Enter an email and a password of at least 6 characters.";
+      return null;
+    }
+
+    this.elements.authMessage.textContent = isSignUp ? "Creating account..." : "Logging in...";
+
+    try {
+      const credential = await signInWithEmail(email, password, isSignUp);
+      this.elements.authPassword.value = "";
+      this.elements.authMessage.textContent = "";
+      return credential;
+    } catch (error) {
+      console.error("Unable to authenticate:", error);
+      const messages = {
+        "auth/email-already-in-use": "An account already exists for this email.",
+        "auth/invalid-credential": "Email or password is incorrect.",
+        "auth/invalid-email": "Enter a valid email address.",
+        "auth/weak-password": "Use a password of at least 6 characters.",
+        "auth/too-many-requests": "Too many attempts. Try again later.",
+      };
+      this.elements.authMessage.textContent =
+        messages[error?.code] || error?.message || "Authentication failed.";
+      return null;
+    }
+  }
+
+  async handleManageSubscription() {
+    try {
+      await createPortalLink();
+    } catch (error) {
+      console.error("Unable to open subscription management:", error);
+      alert(error.message);
+    }
   }
 
   updateAuthUI() {
@@ -286,6 +356,9 @@ export class KaijuChessApp {
       this.elements.authLoggedOut.hidden = true;
       this.elements.authLoggedIn.hidden = false;
       this.elements.authEmail.textContent = this.user.email + (this.subscribed ? " (Subscribed)" : " (Free)");
+      this.elements.authManage.textContent = this.subscribed
+        ? "Manage Subscription"
+        : "Subscribe for $5/mo";
     } else {
       this.elements.authLoggedOut.hidden = false;
       this.elements.authLoggedIn.hidden = true;

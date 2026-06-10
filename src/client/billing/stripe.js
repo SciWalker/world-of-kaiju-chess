@@ -6,7 +6,11 @@ import {
   where, 
   getDocs 
 } from "firebase/firestore";
-import { getFirebaseFirestore } from "../firebase/firebase-client.js";
+import { httpsCallable } from "firebase/functions";
+import {
+  getFirebaseFirestore,
+  getFirebaseFunctions,
+} from "../firebase/firebase-client.js";
 import { getCurrentUser } from "../auth/firebase-auth.js";
 
 // The collection where Stripe extension syncs customers.
@@ -79,24 +83,18 @@ export async function createPortalLink() {
   const user = getCurrentUser();
   if (!user) throw new Error("User must be logged in to manage billing");
 
-  const db = await getFirebaseFirestore();
-  if (!db) throw new Error("Firestore not initialized");
+  const functions = await getFirebaseFunctions();
+  if (!functions) throw new Error("Firebase Functions not initialized");
 
-  const portalRef = collection(db, CUSTOMERS_COLLECTION, user.uid, 'createPortalLink');
-  
-  const docRef = await addDoc(portalRef, {
-    return_url: window.location.origin,
+  const createPortal = httpsCallable(
+    functions,
+    "ext-firestore-stripe-payments-createPortalLink",
+  );
+  const { data } = await createPortal({
+    returnUrl: window.location.origin,
+    locale: "auto",
   });
 
-  // Wait for the extension to write the URL
-  onSnapshot(docRef, (snap) => {
-    const { error, url } = snap.data() || {};
-    if (error) {
-      console.error(`An error occurred: ${error.message}`);
-      alert(error.message); // Simple alert for basic user feedback
-    }
-    if (url) {
-      window.location.assign(url);
-    }
-  });
+  if (!data?.url) throw new Error("Stripe portal URL was not returned");
+  window.location.assign(data.url);
 }

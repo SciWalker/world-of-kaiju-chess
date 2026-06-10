@@ -22,11 +22,6 @@ service cloud.firestore {
         allow write: if false;
       }
 
-      match /createPortalLink/{linkId} {
-        allow create: if request.auth != null && request.auth.uid == uid;
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow update, delete: if false;
-      }
     }
 
     match /products/{productId} {
